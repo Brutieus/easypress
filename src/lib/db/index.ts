@@ -194,19 +194,44 @@ function getPostgresDb() {
 }
 
 /** Active schema tables (sqlite or pg) — use this in queries. */
-export function activeSchema() {
-  return getEnv().dbDriver === "postgres" ? pgSchema : sqliteSchema;
+export function activeSchema(): typeof sqliteSchema {
+  // Cast: pg tables are structurally query-compatible at runtime; types stay sqlite-shaped.
+  return (
+    getEnv().dbDriver === "postgres" ? pgSchema : sqliteSchema
+  ) as typeof sqliteSchema;
 }
 
 /**
- * Proxy so existing `schema.users` imports resolve to the active dialect tables.
+ * Dialect-aware table access without Proxy.
+ *
+ * A Proxy over the sqlite module namespace breaks under Postgres:
+ *   'get' on proxy: property 'users' is a read-only and non-configurable...
+ * Even Proxy({}) can misbehave once getOwnPropertyDescriptor returns
+ * non-configurable module-namespace descriptors. Plain getters are safe.
  */
-export const schema = new Proxy(sqliteSchema, {
-  get(_target, prop, _receiver) {
-    const active = activeSchema() as Record<string | symbol, unknown>;
-    return active[prop];
+export const schema = {
+  get users() {
+    return activeSchema().users;
   },
-}) as typeof sqliteSchema;
+  get organizations() {
+    return activeSchema().organizations;
+  },
+  get memberships() {
+    return activeSchema().memberships;
+  },
+  get recipes() {
+    return activeSchema().recipes;
+  },
+  get mediaAssets() {
+    return activeSchema().mediaAssets;
+  },
+  get deleteRequests() {
+    return activeSchema().deleteRequests;
+  },
+  get joinRequests() {
+    return activeSchema().joinRequests;
+  },
+} as typeof sqliteSchema;
 
 /** Drizzle DB instance for the configured driver. */
 export function getDb(): BetterSQLite3Database<typeof sqliteSchema> {
