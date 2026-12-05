@@ -5,9 +5,13 @@
 import postgres from "postgres";
 import bcrypt from "bcryptjs";
 
-const url =
-  process.env.DATABASE_URL ||
-  "postgresql://neondb_owner:npg_XLrsTGoYh3V2@ep-wandering-bird-axrodpww.c-4.us-east-2.aws.neon.tech/neondb?sslmode=require";
+const url = process.env.DATABASE_URL?.trim();
+if (!url) {
+  console.error(
+    "DATABASE_URL is required. Set it in the environment before running this script.",
+  );
+  process.exit(1);
+}
 
 const sql = postgres(url, { max: 1, prepare: false });
 
